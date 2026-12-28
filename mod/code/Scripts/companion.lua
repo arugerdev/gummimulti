@@ -22,7 +22,8 @@ return function(link, aside, host, name, rules, trade, voice)
     local rides = require("rides")(link.send)
     local scenes = require("scenes")(link.send, rules, name, voice)
     local loot = require("loot")(link.send, foes)
-    self.scenes, self.loot = scenes, loot
+    local effects = require("effects")(link.send)
+    self.scenes, self.loot, self.effects = scenes, loot, effects
     self.rides, self.foes, self.shots, self.story, self.label = rides, foes, shots, story, label.create()
 
     local function frame(now)
@@ -38,6 +39,7 @@ return function(link, aside, host, name, rules, trade, voice)
             story:clear()
             scenes:clear()
             loot:again()
+            effects:clear()
             told = nil
         end
         self.connected, turn = connected, current_turn
@@ -49,7 +51,7 @@ return function(link, aside, host, name, rules, trade, voice)
             local data = link.receive()
             if not data then break end
             heard_at = now
-            if not (rules and not host() and rules:take(data)) and not (trade and trade:take(data)) and not foes:take(data, now) and not scenes:take(data, now) and not loot:take(data) and not rides:take(data, now) and not shots:take(data, now, self.friend and self.friend:alive() and self.friend:actor()) and not story:take(data, now) then
+            if not (rules and not host() and rules:take(data)) and not (trade and trade:take(data)) and not foes:take(data, now) and not scenes:take(data, now) and not loot:take(data) and not effects:take(data, now) and not rides:take(data, now) and not shots:take(data, now, self.friend and self.friend:alive() and self.friend:actor()) and not story:take(data, now) then
                 local where = self.reader.where
                 self.reader:take(data, now)
                 if self.reader.where ~= where then foes:forget_theirs() end
@@ -68,6 +70,7 @@ return function(link, aside, host, name, rules, trade, voice)
                     shots:clear()
                     loot:clear()
                     loot:again()
+                    effects:again()
                 end
                 if moved or now - placed_at > 2 then
                     if not moved then link.send(writer:place(sora.place() or "", true), true) end
@@ -106,6 +109,7 @@ return function(link, aside, host, name, rules, trade, voice)
         local fallen = pawn ~= nil and pawn:GetHitPoint() <= 0
         scenes:update(now, self.connected, current ~= nil and self.reader.where == current, current, pawn ~= nil, fallen)
         loot:update(now, self.connected and current ~= nil and self.reader.where == current and now - heard_at < SILENCE, pawn ~= nil)
+        effects:update(now, here and self.connected and now - heard_at < SILENCE, pawn, playing, self.friend, scene)
         -- Back from a fight that the friend has already won: next to them, if they are still here.
         if story:fall(now, fallen, pawn ~= nil and not fallen) and here and self.reader:now(now) and self.back then self.back() end
         if not fallen then story:update(now, self.connected, not link.safe or link.safe(), here, scene, playing, self.reader.look and self.reader.look.scene) end
@@ -163,6 +167,7 @@ return function(link, aside, host, name, rules, trade, voice)
         shots:clear()
         rides:clear()
         scenes:stop()
+        effects:clear()
         self.label:remove()
         if self.friend then self.friend:remove() end
         self.friend = nil

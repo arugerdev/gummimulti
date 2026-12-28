@@ -65,7 +65,7 @@ function loader.thing(path, near, now)
         return found
     end
     local tried = loader.tried[path] or 0
-    if not path:find("^/Game/Character/") or tried >= TRIES or now - (loader.asked[path] or -AGAIN) < AGAIN then return nil end
+    if not path:find("^/Game/") or path:find("^/Game/Levels/") or path:find("^/Game/Maps/") or path:find("_C$") or tried >= TRIES or now - (loader.asked[path] or -AGAIN) < AGAIN then return nil end
     loader.tried[path] = tried + 1
     ask(path, near, now)
     return nil
