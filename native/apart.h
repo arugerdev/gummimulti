@@ -39,7 +39,15 @@ struct Path { // the one to give to Windows
     static result (WINAPI *real_##name) params; \
     static result WINAPI name##_ params { Path at(path); return real_##name args; }
 APART(HANDLE, CreateFileW, (LPCWSTR path, DWORD a, DWORD b, LPSECURITY_ATTRIBUTES c, DWORD d, DWORD e, HANDLE f), (at.use, a, b, c, d, e, f))
-APART(BOOL, CreateDirectoryW, (LPCWSTR path, LPSECURITY_ATTRIBUTES a), (at.use, a))
+static BOOL (WINAPI *real_CreateDirectoryW)(LPCWSTR, LPSECURITY_ATTRIBUTES);
+// Whoever has never played has no folder there yet, and Windows only makes the last one.
+static BOOL WINAPI CreateDirectoryW_(LPCWSTR path, LPSECURITY_ATTRIBUTES a) {
+    Path at(path);
+    if (at.use != path)
+        for (size_t end = at.changed.find(L"\\GummiMulti\\") + 11; (end = at.changed.find(L'\\', end)) != std::wstring::npos; end++)
+            real_CreateDirectoryW(at.changed.substr(0, end).c_str(), nullptr);
+    return real_CreateDirectoryW(at.use, a);
+}
 APART(BOOL, DeleteFileW, (LPCWSTR path), (at.use))
 APART(HANDLE, FindFirstFileW, (LPCWSTR path, LPWIN32_FIND_DATAW a), (at.use, a))
 APART(DWORD, GetFileAttributesW, (LPCWSTR path), (at.use))

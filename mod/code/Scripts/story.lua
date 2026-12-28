@@ -6,6 +6,7 @@ local ALL, MARK, SCENE, ITEM = 64, 65, 66, 67
 local EACH = 24 -- flags looked at in each frame
 local CALM = 4 -- seconds after a scene before touching the story: the one here may still have to look at it
 local GIFT = 20 -- seconds that the game has to give its own reward
+local BACK = 2 -- seconds standing after a fall until it is left behind
 local WAIT, LONG = 1.2, 1 -- seconds: for the scene to begin here by itself, and that it must last to call the other one
 
 local names, count = {}, 0
@@ -33,6 +34,9 @@ return function(send, rules)
     local known, pending, at, whole = {}, {}, 0, false
     local place, settled, scene_since, told, last_scene = nil, 0, nil, false, -99
     local call, before, heard
+    -- What the friend has, and the fall: continuing takes this game back to its last save, and the
+    -- friend may have won in the meantime.
+    local theirs, down, ahead, risen_at = {}, false, false, nil
     listen()
 
     local function read(library, i)
@@ -99,6 +103,42 @@ return function(send, rules)
                 return
             end
         end
+    end
+
+    -- In each frame, also while loading: `fallen` is whether the character is down, and `alive` whether
+    -- there is one standing. What the friend won is written again as soon as the save takes it away, so
+    -- that the map finds the fight already over. Returns true once, when back from a fight that is over.
+    function self:fall(now, fallen, alive)
+        if fallen then
+            if not down then ahead = false end
+            down, risen_at = true, nil
+        elseif not down then
+            return false
+        end
+        settled, before = now, nil
+        if ahead then
+            local library = game()
+            for i, value in pairs(library and theirs or {}) do
+                local flag = names[i]
+                if not flag.gift then
+                    local mine = read(library, i)
+                    if flag.step and mine < value then library:SetGameFlag(flag.key, value)
+                    elseif not flag.step and mine ~= value and value == 1 then library:SetGameFlagBoolean(flag.key, true) end
+                    known[i] = math.max(mine, value)
+                    if pending[i] and pending[i].value <= known[i] then pending[i] = nil end
+                end
+            end
+        end
+        if fallen or not alive then
+            risen_at = nil
+            return false
+        end
+        risen_at = risen_at or now
+        if now - risen_at < BACK then return false end
+        down = false
+        local over = ahead
+        ahead = false
+        return over
     end
 
     -- `friend` is what is known of the other one: whether they are here, and in a scene.
@@ -169,11 +209,18 @@ return function(send, rules)
             heard = #data < 1 + 150 * 6
             for i = 2, #data - 5, 6 do
                 local which, value = string.unpack("<I2i4", data, i)
-                if names[which] then pending[which] = { value = value, since = now, whole = true } end
+                if names[which] then
+                    pending[which] = { value = value, since = now, whole = true }
+                    theirs[which] = value
+                end
             end
         elseif kind == MARK then
             local _, which, value = string.unpack("<BI2i4", data)
-            if names[which] then pending[which] = { value = value, since = now, whole = names[which].step } end
+            if names[which] then
+                pending[which] = { value = value, since = now, whole = names[which].step }
+                theirs[which] = value
+                if down and value > 0 and (names[which].step or not names[which].gift) then ahead = true end
+            end
         elseif kind == SCENE then
             local _, x, y, z = string.unpack("<Bfff", data)
             call = { x = x, y = y, z = z, since = now }
@@ -183,7 +230,7 @@ return function(send, rules)
         return true
     end
 
-    function self:clear() pending, items, call, whole, heard = {}, {}, nil, false, false end
+    function self:clear() pending, items, theirs, call, whole, heard = {}, {}, {}, nil, false, false end
     -- The story of the other one is already here. Without it, a place of a later part would be
     -- entered, and saved, with a story that has not reached it: the game cannot open that afterwards.
     function self:ready()

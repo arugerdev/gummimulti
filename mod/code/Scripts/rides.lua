@@ -94,7 +94,10 @@ return function(send)
                 local kind = near and loader.class(path, near, now)
                 if kind then
                     one.body = puppet.create(near, kind, { X = state.x, Y = state.y, Z = state.z })
-                    if one.body then one.body:hide(true) end
+                    if one.body then
+                        one.body.person = false
+                        one.body:hide(true)
+                    end
                 end
                 -- Until it has its shape it would be another Sora.
                 if one.body and one.body:dress(one.reader.look, now) then

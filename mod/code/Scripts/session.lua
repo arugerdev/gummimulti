@@ -2,7 +2,7 @@
 --
 -- What happens between two people is said here. The network only knows how to call a friend; what
 -- the characters do goes through `link`, once they are together.
-local PROTOCOL = 7 -- both need the same one
+local PROTOCOL = 8 -- both need the same one
 local HELLO, INVITE, ACCEPT, LEAVE = 16, 17, 18, 19
 local RETRY, GIVE_UP = 3, 120 -- seconds, after a cut
 local ASK = 0.25 -- seconds between looks at the network

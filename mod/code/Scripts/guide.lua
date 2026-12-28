@@ -53,6 +53,11 @@ return function(session, name_of, ready, rules)
     -- With a notice on the screen the game does not open its menu.
     function self:showing(now) return now < shown_until end
     function self:tell(text) notice(text) end
+    -- One that cannot wait, also in the middle of a scene.
+    function self:now(text)
+        shown_until = os.clock() + SHOWN + 0.5
+        game():TresUI_OpenTextWindow(400, 60, 880, 130, text, true, SHOWN)
+    end
 
     -- Whether one can go with the friend, and the reason in a phrase.
     function self:way()

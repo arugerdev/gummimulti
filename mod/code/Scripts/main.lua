@@ -31,9 +31,13 @@ if session then
         guide:tell(together:happened(what, name, amount))
     end)
     mod.rules, mod.trade = rules, trade
-    mod.companion = require("companion")(session.link, 0, function() return session.host end, function() return session.partner and name_of(session.partner) end, rules, trade)
+    mod.companion = require("companion")(session.link, 0, function() return session.host end, function() return session.partner and name_of(session.partner) or "?" end, rules, trade,
+        { words = function() return guide.words() end, tell = function(text) guide:now(text) end,
+            -- Nobody is taken out of a fight.
+            come = function() if sora.pawn() and not sora.pawn():IsBattleMode() then guide:go() end end })
     guide = require("guide")(session, name_of, function() return mod.companion.story:ready() end, rules)
     mod.guide = guide
+    mod.companion.back = function() guide:go() end
     together = require("together")({ session = session, friends = read, name_of = name_of, guide = guide, rules = rules, trade = trade, bag = bag, words = function() return guide.words().menu end })
     mod.menu = require("pause_menu")(together.contents, together.title, together.news)
     mod.menu:start()
@@ -44,7 +48,8 @@ if session then
         return true
     end
     local partner
-    LoopInGameThreadWithDelay(16, function()
+    local rest = false
+    LoopInGameThreadAfterFrames(1, function()
         if mod.stopped then return true end
         local ok, why = pcall(session.update, session, os.clock())
         if not ok then print("[GummiMulti] " .. tostring(why) .. "\n") end
@@ -53,6 +58,9 @@ if session then
             rules:alone()
             trade:alone()
         end
+        -- The network goes in each frame; what is only for the menus, in one of each two.
+        rest = not rest
+        if rest then return false end
         local other = mod.companion
         local fine, wrong = pcall(function()
             local look = sora.pawn() and sora.look()

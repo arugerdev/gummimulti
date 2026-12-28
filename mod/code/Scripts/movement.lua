@@ -1,7 +1,7 @@
 -- What a character does, turned into small messages, and the way back.
 --
 -- An animation is named once, in a message that always arrives, and from then on it is a number.
--- The rest goes about 30 times a second in messages that may be lost: each one is complete, so the
+-- The rest goes about 60 times a second in messages that may be lost: each one is complete, so the
 -- next one makes up for it.
 local PARTS = { "FullBody", "Face", "Mouth" }
 local STATE, NAME, PLACE, LOOK, LIFE = 1, 2, 3, 4, 5
@@ -36,16 +36,17 @@ function movement.writer(parts)
         end
         return table.concat(out), names
     end
-    -- Where they are, only when it changes. It goes before the first message from there.
-    function writer:place(name)
-        if name == self.where then return nil end
+    -- Where they are, when it changes or to say it `again`. It goes before the first message from there.
+    function writer:place(name, again)
+        if name == self.where and not again then return nil end
         self.where = name
         return string.pack("<Bs2", PLACE, name)
     end
 
     -- What is seen of them, only when it changes.
     function writer:look(look)
-        local out = { string.pack("<Bs2s2BB", LOOK, look.body, look.anim, (look.scene and 1 or 0) | (look.hidden and 2 or 0), #look.hands) }
+        local out = { string.pack("<Bs2s2BB", LOOK, look.body, look.anim, (look.scene and 1 or 0) | (look.hidden and 2 or 0) | (look.paused and 4 or 0), #look.hands) }
+        out[2] = string.pack("<f", look.floor or -1e9)
         for _, hand in ipairs(look.hands) do out[#out + 1] = string.pack("<s2s1B", hand.kind, hand.socket, hand.shown and 1 or 0) end
         local data = table.concat(out)
         if data == self.seen then return nil end
@@ -73,7 +74,7 @@ local function turn(a, b, t) return a + ((b - a + 180) % 360 - 180) * t end
 -- arrived already. That little grows when messages come unevenly and shrinks when they stop.
 function movement.reader(parts)
     parts = parts or PARTS
-    local reader = { clips = {}, states = {}, newest = nil, offset = nil, uneven = 0, delay = 0.08, lost = 0, late = 0, got = 0 }
+    local reader = { clips = {}, states = {}, newest = nil, offset = nil, uneven = 0, delay = 0.06, lost = 0, late = 0, got = 0 }
 
     function reader:take(data, now)
         local kind = data:byte(1)
@@ -85,13 +86,15 @@ function movement.reader(parts)
         if kind == PLACE then
             local ok, _, place = pcall(string.unpack, "<Bs2", data)
             -- What they did in the other place is of no use here.
-            if ok then self.where, self.states = place, {} end
+            if ok and place ~= self.where then self.where, self.states = place, {} end
             return
         end
         if kind == LOOK then
             pcall(function()
                 local _, body, anim, flags, count, at = string.unpack("<Bs2s2BB", data)
-                local look = { body = body, anim = anim, scene = flags & 1 ~= 0, hidden = flags & 2 ~= 0, hands = {} }
+                local look = { body = body, anim = anim, scene = flags & 1 ~= 0, hidden = flags & 2 ~= 0, paused = flags & 4 ~= 0, hands = {} }
+                look.floor, at = string.unpack("<f", data, at)
+                if look.floor < -1e8 then look.floor = nil end
                 for i = 1, math.min(count, 4) do
                     local hand, shown = {}, nil
                     hand.kind, hand.socket, shown, at = string.unpack("<s2s1B", data, at)
@@ -134,7 +137,7 @@ function movement.reader(parts)
         local gap = now - state.t
         if not self.offset or gap < self.offset then self.offset = gap else self.offset = self.offset + 0.00002 end
         self.uneven = math.max(gap - self.offset, self.uneven * 0.995)
-        local wanted = math.max(0.07, math.min(0.35, 0.05 + self.uneven))
+        local wanted = math.max(0.045, math.min(0.35, 0.03 + self.uneven))
         self.delay = self.delay + (wanted - self.delay) * (wanted > self.delay and 0.2 or 0.01)
 
         local place = #self.states + 1
@@ -166,6 +169,7 @@ function movement.reader(parts)
             shown.yaw = turn(a.yaw, b.yaw, math.min(part, 1))
         end
         local from = b and t >= b.t and b or a
+        shown.speed = from.speed
         for name, part in pairs(from.parts) do
             local clip = self.clips[part.id]
             if clip then

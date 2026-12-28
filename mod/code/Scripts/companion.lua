@@ -3,15 +3,16 @@ local movement, sora, puppet, loader, label = require("movement"), require("sora
 
 local BODY = "/Game/Blueprints/EventPawn/ex/p_ex011_0_Event.p_ex011_0_Event_C"
 -- Seconds between messages, before trying to show the friend again, and without news until it goes.
-local EVERY, AGAIN, SILENCE = 0.033, 0.5, 3
+local EVERY, AGAIN, SILENCE = 0.0155, 0.5, 3
 local ARRIVED = 1.5 -- seconds in a map before making anybody
 local GLANCE = 0.1 -- seconds between looks at the clothes
 
 -- `link` takes what this Sora does and brings what the other one does. `aside` moves the friend away:
 -- in the mirror, both would be in the same place. `name` gives the one of the friend.
--- `rules` are the ones of the host, and `trade` what is handed over.
-return function(link, aside, host, name, rules, trade)
+-- `rules` are the ones of the host, `trade` what is handed over, and `voice` has the words and how to tell something.
+return function(link, aside, host, name, rules, trade, voice)
     local self = { reader = movement.reader(), sent = 0, bytes = 0, errors = 0, frames = 0, busy = 0, worst = 0, longest = 0 }
+    local placed_at = 0
     local looked_at, scene, place, arrived_at = 0, false, nil, 0
     local writer, sent_at, tried_at, heard_at, stopped, before, turn, told = movement.writer(), 0, -AGAIN, 0, false, nil, nil, nil
     aside = aside or 0
@@ -19,6 +20,8 @@ return function(link, aside, host, name, rules, trade)
     local shots = require("shots")(link.send, foes)
     local story = require("story")(link.send, rules)
     local rides = require("rides")(link.send)
+    local scenes = require("scenes")(link.send, rules, name, voice)
+    self.scenes = scenes
     self.rides, self.foes, self.shots, self.story, self.label = rides, foes, shots, story, label.create()
 
     local function frame(now)
@@ -32,6 +35,7 @@ return function(link, aside, host, name, rules, trade)
             shots:clear()
             rides:clear()
             story:clear()
+            scenes:clear()
             told = nil
         end
         self.connected, turn = connected, current_turn
@@ -43,7 +47,7 @@ return function(link, aside, host, name, rules, trade)
             local data = link.receive()
             if not data then break end
             heard_at = now
-            if not (rules and not host() and rules:take(data)) and not (trade and trade:take(data)) and not foes:take(data, now) and not rides:take(data, now) and not shots:take(data, now, self.friend and self.friend:alive() and self.friend:actor()) and not story:take(data, now) then
+            if not (rules and not host() and rules:take(data)) and not (trade and trade:take(data)) and not foes:take(data, now) and not scenes:take(data, now) and not rides:take(data, now) and not shots:take(data, now, self.friend and self.friend:alive() and self.friend:actor()) and not story:take(data, now) then
                 local where = self.reader.where
                 self.reader:take(data, now)
                 if self.reader.where ~= where then foes:forget_theirs() end
@@ -61,12 +65,18 @@ return function(link, aside, host, name, rules, trade)
                     foes:forget_mine()
                     shots:clear()
                 end
+                if moved or now - placed_at > 2 then
+                    if not moved then link.send(writer:place(sora.place() or "", true), true) end
+                    placed_at = now
+                end
                 for _, name in ipairs(names) do link.send(name, true) end
                 link.send(data)
                 if now - looked_at >= GLANCE then
                     looked_at = now
                     local look = sora.look()
                     if look then
+                        look.paused = not look.scene and not scenes:holding() and sora.paused()
+                        look.floor = look.paused and sora.floor() or nil
                         scene = look.scene
                         local seen = writer:look(look)
                         if seen then link.send(seen, true) end
@@ -88,8 +98,11 @@ return function(link, aside, host, name, rules, trade)
         rides:update(now, here and self.connected and now - heard_at < SILENCE, BODY)
         local playing = now - sent_at < 1 and self.me or nil
         -- Falling is shown like a scene too, and nobody has to come and see it.
-        local pawn = scene and sora.pawn()
-        local fallen = pawn and pawn:GetHitPoint() <= 0
+        local pawn = sora.pawn()
+        local fallen = pawn ~= nil and pawn:GetHitPoint() <= 0
+        scenes:update(now, self.connected, current ~= nil and self.reader.where == current, current, pawn ~= nil, fallen)
+        -- Back from a fight that the friend has already won: next to them, if they are still here.
+        if story:fall(now, fallen, pawn ~= nil and not fallen) and here and self.reader:now(now) and self.back then self.back() end
         if not fallen then story:update(now, self.connected, not link.safe or link.safe(), here, scene, playing, self.reader.look and self.reader.look.scene) end
         local state = here and now - heard_at < SILENCE and self.reader:now(now)
         self.scene, self.state = scene, state or nil
@@ -114,7 +127,7 @@ return function(link, aside, host, name, rules, trade)
                 self.friend:hide(scene or look.scene or look.hidden)
                 self.friend:dress(look, now)
             end
-            return self.friend:show(state)
+            return self.friend:show(state, look, now)
         end
         self.friend = nil
         local near = now - tried_at >= AGAIN and sora.pawn()
@@ -126,7 +139,8 @@ return function(link, aside, host, name, rules, trade)
         end
     end
 
-    LoopInGameThreadWithDelay(16, function()
+    -- In each frame: with a time instead, a game at 60 frames would move the friend in one of each two.
+    LoopInGameThreadAfterFrames(1, function()
         if stopped then return true end
         local now = os.clock()
         local ok, why = pcall(frame, now)
@@ -143,6 +157,7 @@ return function(link, aside, host, name, rules, trade)
         foes:stop()
         shots:clear()
         rides:clear()
+        scenes:stop()
         self.label:remove()
         if self.friend then self.friend:remove() end
         self.friend = nil

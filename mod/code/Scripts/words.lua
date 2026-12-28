@@ -69,7 +69,7 @@ local words = {
             setting = "%s: %s", yes = "Yes", no = "No", times = "x%s", host_decides = "%s decides this.",
             rules = {
                 story = { "Share the story", "What one advances counts for both." },
-                scenes = { "Watch scenes together", "When one gets to a scene, the other one goes there too." },
+                scenes = { "Watch scenes together", "They begin and end at the same time, and are skipped if both want." },
                 travel = { "Allow trips", "To appear beside the other one." },
                 trade = { "Allow trades", "To give and ask for munny, items and Keyblades." },
                 names = { "Show name and HP", "Over the head of the other one." },
@@ -99,6 +99,11 @@ local words = {
             away = "%s is in %s. You can travel to them from the pause menu.",
             worlds = { ca = "The Caribbean", tt = "Twilight Town", bx = "San Fransokyo", mi = "Monstropolis", ts = "Toy Box", he = "Olympus", ra = "Kingdom of Corona", fz = "Arendelle",
                 po = "the 100 Acre Wood", kg = "the Keyblade Graveyard", bt = "Scala ad Caelum", dw = "the Dark World", dp = "the Land of Departure", ew = "the Final World", rg = "Radiant Garden" },
+        },
+        scenes = {
+            waiting = "WAITING FOR %s", alone = "Go on without waiting",
+            arrive = "They are on their way", begin = "They are on their way", pause = "They have paused the scene", apart = "They are a little behind", finish = "They are watching the scene", help = "They are reading the help",
+            voted = "You want to skip the scene. %s has to choose it too, in the pause.", asks = "%s wants to skip the scene. Pause and choose it if you do too.", unvote = "Do not skip", come = "%s is waiting for you: a scene begins.",
         },
     },
     es = {
@@ -169,7 +174,7 @@ local words = {
             setting = "%s: %s", yes = "Sí", no = "No", times = "x%s", host_decides = "Lo decide %s.",
             rules = {
                 story = { "Compartir historia", "Lo que avanza uno vale para los dos." },
-                scenes = { "Ver escenas juntos", "Cuando uno llega a una escena, el otro va también." },
+                scenes = { "Ver escenas juntos", "Empiezan y acaban a la vez, y se saltan si queréis los dos." },
                 travel = { "Permitir viajes", "Para aparecer al lado del otro." },
                 trade = { "Permitir intercambios", "Para dar y pedir platines, objetos y llaves espada." },
                 names = { "Mostrar nombre y vida", "Encima de la cabeza del otro." },
@@ -199,6 +204,11 @@ local words = {
             away = "%s está en %s. Puedes viajar a su lado desde el menú de pausa.",
             worlds = { ca = "el Caribe", tt = "Villa Crepúsculo", bx = "San Fransokyo", mi = "Monstruópolis", ts = "la Caja de Juguetes", he = "el Olimpo", ra = "el Reino de Corona", fz = "Arendelle",
                 po = "el Bosque de los 100 Acres", kg = "la Necrópolis de Llaves Espada", bt = "Scala ad Caelum", dw = "el Reino de la Oscuridad", dp = "la Tierra de Partida", ew = "el Mundo Final", rg = "Vergel Radiante" },
+        },
+        scenes = {
+            waiting = "ESPERANDO A %s", alone = "Seguir sin esperar",
+            arrive = "Está de camino", begin = "Está de camino", pause = "Ha pausado la escena", apart = "Va un poco por detrás", finish = "Está viendo la escena", help = "Está leyendo la ayuda",
+            voted = "Quieres saltar la escena. %s tiene que elegirlo también, en la pausa.", asks = "%s quiere saltar la escena. Pausa y elígelo si tú también.", unvote = "No saltar", come = "%s te espera: empieza una escena.",
         },
     },
 }

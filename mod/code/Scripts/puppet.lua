@@ -4,6 +4,9 @@ local FLAT = { Pitch = 0, Yaw = 0, Roll = 0 }
 
 local loader = require("loader")
 local puppet = {}
+local AGAIN = 0.3 -- seconds until something that could not be played is tried again
+-- What is always there: without the animation of the other one, at least it does not slide.
+local STILL, RUNNING, FAST = "idleN", "~RunLoopN", 120
 
 -- Returns how long it lasts, or nil while the game is still loading it.
 local function play(anim, slot, part, near, now)
@@ -28,20 +31,28 @@ function puppet.move(body, last, state, notes)
     local anim = body.MyMesh:GetAnimInstance()
     if not anim:IsValid() then return end
     for name, part in pairs(state.parts) do
-        local slot, before = FName(name), last[name]
-        if not before or before.clip ~= part.clip or before.turn ~= part.turn then
-            local length = play(anim, slot, part, body, os.clock())
-            part.length = length or 0
+        local slot, before, now = FName(name), last[name], os.clock()
+        local lost = before and before.length <= 0 and before.clip == part.clip and now - before.tried > AGAIN
+        if not before or before.clip ~= part.clip or before.turn ~= part.turn or lost then
+            local length = play(anim, slot, part, body, now)
+            part.length, part.tried = length or 0, now
             if not length then
                 part = before
             elseif length > 0 then
                 notes.plays = notes.plays + 1
-                if part.at > 0.05 then anim:SQEX_AnimSetCurrentTime(slot, math.min(part.at, length)) end
+                if part.at > 0.05 then anim:SQEX_AnimSetCurrentTime(slot, part.loop and part.at % length or math.min(part.at, length)) end
+                if name == "FullBody" and part.clip:sub(1, 1) == "~" then anim:SQEX_AnimSetBlendSpaceParam(slot, state.speed, 0, 0) end
             else
+                if name == "FullBody" and notes.person then
+                    local usual = state.speed > FAST and RUNNING or STILL
+                    if not before or before.usual ~= usual then anim:SQEX_AnimPlayAnimset(FName((usual:gsub("^~", ""))), slot, 0.1, true, 1, false, 1, 1) end
+                    if usual == RUNNING then anim:SQEX_AnimSetBlendSpaceParam(slot, state.speed, 0, 0) end
+                    part.usual = usual
+                end
                 notes.missing[part.clip] = (notes.missing[part.clip] or 0) + 1
             end
         else
-            part.length = before.length
+            part.length, part.tried, part.usual = before.length, before.tried, before.usual
             if name == "FullBody" and part.length > 0 and not part.loop then
                 local point = math.min(part.at, part.length)
                 if math.abs(anim:SQEX_AnimGetCurrentTime(slot) - point) > 0.12 and point < part.length - 0.05 then
@@ -64,7 +75,7 @@ function puppet.create(near, kind, place)
     body:SetActorEnableCollision(false)
     body:SetActorHiddenInGame(false)
 
-    local self = { last = {}, missing = {}, fixes = 0, plays = 0, hands = {}, hidden = false }
+    local self = { last = {}, missing = {}, fixes = 0, plays = 0, hands = {}, hidden = false, person = true }
 
     function self:alive() return body:IsValid() end
     function self:actor() return body end
@@ -144,7 +155,19 @@ function puppet.create(near, kind, place)
         for _, hand in ipairs(self.hands) do hand.shown = nil end
     end
 
-    function self:show(state) puppet.move(body, self.last, state, self) end
+    -- `look` says if their game is stopped: they wait standing on the ground, and not in the middle of a jump.
+    function self:show(state, look, now)
+        if look and look.paused and look.floor then
+            local since = self.stopped or now
+            self.stopped = since
+            local part = math.min(1, (now - since) / 0.35)
+            state.z, state.speed = state.z + (look.floor - state.z) * part * part, 0
+            state.parts = { FullBody = { clip = STILL, turn = -1, rate = 1, loop = true, at = 0 } }
+        else
+            self.stopped = nil
+        end
+        puppet.move(body, self.last, state, self)
+    end
 
     function self:remove()
         let_go()

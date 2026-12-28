@@ -1,5 +1,6 @@
 -- Reads what the player's character is doing. Everything is checked before asking it anything: a
 -- question to an empty object closes the game.
+local loader = require("loader")
 local PARTS = { FullBody = true, Face = true, Mouth = true }
 local BODY = "/Game/Character/pc/p_ex001/anm/p_ex001_AnimSet.p_ex001_AnimSet"
 local SMALL = "/Game/Character/pc/p_ex005/anm/p_ex005_AnimSet.p_ex005_AnimSet"
@@ -32,9 +33,16 @@ local function add_names(keys, set)
     end
 end
 
+-- The big catalogue may not be loaded yet when a new game begins: it is looked for until it is.
+local complete, asked_at = false, -1
 local function short_names()
-    keys = {}
-    for _, path in ipairs({ SMALL, BODY }) do add_names(keys, StaticFindObject(path)) end
+    if complete or keys and os.clock() - asked_at < 1 then return end
+    keys, asked_at = {}, os.clock()
+    for _, path in ipairs({ SMALL, BODY }) do
+        local set = StaticFindObject(path)
+        complete = set ~= nil and set:IsValid()
+        add_names(keys, set)
+    end
 end
 
 -- The names of any other character, once for each kind.
@@ -68,7 +76,7 @@ function sora.body(p, turns, keys)
         local clip = name == "FullBody" and keys[full] or full
         -- A transformed keyblade has mixtures of its own (RunLoopB3), that the body of the other
         -- game cannot play: the usual one takes their place.
-        local usual = clip:match("^BlendSpace.*%.(%a+)%d+$")
+        local usual = clip:match("^BlendSpace.*%.([%a_]+)%d*$")
         if usual then clip = "~" .. usual end
         local part = { at = anim:SQEX_AnimGetCurrentTime(slot), rate = anim:SQEX_AnimGetCurrentPlayRate(slot), loop = anim:SQEX_IsAnimLoop(slot),
             clip = clip }
@@ -86,11 +94,31 @@ end
 function sora.read()
     local p = find()
     if not p then return nil end
-    if not keys then short_names() end
+    short_names()
     return sora.body(p, turns, keys)
 end
 
 function sora.pawn() return find() end
+
+-- Whether the game of this one is stopped, by its menu or by the help.
+function sora.paused()
+    local p = find()
+    return p ~= nil and loader.find("/Script/Engine.Default__GameplayStatics"):IsGamePaused(p)
+end
+
+local WALKING, SWIMMING = 1, 4 -- ways of moving of the engine
+-- Where the feet would be if the character came down now, or nil if they swim or there is nothing below.
+function sora.floor()
+    local p = find()
+    local way = p and p.MyMovement:IsValid() and p.MyMovement.MovementMode
+    if not way or way == SWIMMING then return nil end
+    local at = p:K2_GetActorLocation()
+    if way == WALKING then return at.Z end
+    local hit = {}
+    local found = loader.find("/Script/Engine.Default__KismetSystemLibrary"):LineTraceSingle(p, at, { X = at.X, Y = at.Y, Z = at.Z - 6000 },
+        0, false, { p }, 0, hit, true, { R = 0, G = 0, B = 0, A = 0 }, { R = 0, G = 0, B = 0, A = 0 }, 0)
+    return found and hit.ImpactPoint and hit.ImpactPoint.Z or nil
+end
 
 local function path_of(object) return object:GetFullName():match("(%S+)$") end
 
