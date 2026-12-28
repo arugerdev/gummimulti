@@ -1,5 +1,19 @@
 # Cambios
 
+## 1.0.2
+
+Los dos necesitáis esta versión: no se puede jugar con alguien que tenga la 1.0.0 o la 1.0.1.
+
+- Arreglado el «error al crear datos del sistema» en equipos donde nunca se había jugado a Kingdom Hearts III.
+- Las escenas empiezan, se paran y acaban a la vez. Para saltarlas tenéis que votarlo los dos en la pausa.
+- Pantalla «Esperando a…» cuando tu amigo carga, ve una escena o lee una ayuda.
+- Si caes y tu amigo gana el combate, vuelves con el combate ganado y a su lado.
+- Los platines y objetos que caen son los mismos para los dos, y lo que rompe uno se rompe en los dos. Las cajas con materiales siguen siendo de cada uno.
+- Tu amigo se mueve con el doble de fluidez, corre siempre con su animación y, si pausa, espera de pie en el suelo.
+- Se ven las chispas de sus golpes, sus luces y lo que lleva en la mano.
+
+**EN:** You both need this version. Fixes the "error creating system data" on computers that had never run the game. Scenes start, stop and end together, and are skipped by vote. New "Waiting for…" screen. If you fall and your friend wins, you come back with the fight won. Shared munny, orbs and broken objects. Smoother movement, and sparks and lights of your friend.
+
 ## 1.0.1
 
 - Al entrar en «Jugar con amigos» ya no se ve por un instante el menú «Especial».

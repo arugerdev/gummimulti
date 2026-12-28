@@ -56,6 +56,9 @@ return function(send)
         return list, weapons
     end
 
+    -- In whole units: the place moves a little by itself.
+    local function round(value) return math.floor(value + 0.5) end
+
     local function mesh_of(part)
         if not part:IsVisible() then return nil end
         if part:IsA(SKELETAL) then return part.SkeletalMesh, 1 end
@@ -90,8 +93,8 @@ return function(send)
                             end
                             if shape and shape:IsValid() and #carried < MOST then
                                 local at, look, size = part.RelativeLocation, part.RelativeRotation, from:K2_GetComponentScale()
-                                carried[#carried + 1] = string.pack("<Bs2s1fffffff", kind, path_of(shape), part:GetAttachSocketName():ToString(),
-                                    at.X, at.Y, at.Z, look.Pitch, look.Yaw, look.Roll, size.X)
+                                carried[#carried + 1] = string.pack("<Bs2s1hhhhhhH", kind, path_of(shape), part:GetAttachSocketName():ToString(),
+                                    round(at.X), round(at.Y), round(at.Z), round(look.Pitch), round(look.Yaw), round(look.Roll), round(math.min(size.X, 100) * 100))
                             end
                         end
                     end
@@ -194,7 +197,7 @@ return function(send)
     function self:update(now, here, pawn, me, friend, scene)
         if not here or not pawn or not me then return end
         turn = turn + 1
-        if turn % 2 == 0 then sparks(me) end
+        if turn % 3 == 0 then sparks(me) end
         if now - looked_at >= LOOK then
             looked_at = now
             -- In a scene both see the same.
@@ -227,7 +230,8 @@ return function(send)
             local at = 2
             while at <= #data do
                 local from, one = at, { at = {}, look = {} }
-                one.kind, one.path, one.socket, one.at.X, one.at.Y, one.at.Z, one.look.Pitch, one.look.Yaw, one.look.Roll, one.size, at = string.unpack("<Bs2s1fffffff", data, at)
+                one.kind, one.path, one.socket, one.at.X, one.at.Y, one.at.Z, one.look.Pitch, one.look.Yaw, one.look.Roll, one.size, at = string.unpack("<Bs2s1hhhhhhH", data, at)
+                one.size = one.size / 100
                 held[data:sub(from, at - 1)] = one
             end
         else

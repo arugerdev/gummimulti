@@ -22,12 +22,15 @@ local function key_of(actor)
 end
 local function far(a, b) return math.sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2 + (a.z - b.z) ^ 2) end
 
+local WEIGH, CROWD, AWAY = 0.1, 8, 1500 -- seconds between looks at whom one goes for, how many are many, and far
+
 -- `send(data, reliable)`; `host()` says who decides when both own the same one,
 -- and `tough()` how many times harder they are to bring down.
 return function(send, host, tough)
     local self = { mine = {}, theirs = {}, hits = 0, taken = 0, given = 0, summoned = 0 }
     local ids, last, looked_at, sent_at, heard, done = {}, 0, -1, 0, {}, {}
-    local ours, shared_at = self.mine, 0
+    local ours, shared_at, round = self.mine, 0, 0
+    local frame = 0
     local still, still_told, their_still = false, false, false -- whose game is paused
     local down, fell = false, nil -- the player here has fallen, and which body it was
 
@@ -131,7 +134,8 @@ return function(send, host, tough)
         -- Whom it goes for: the one who is much nearer, or the only one who hits it.
         if foe.shared and friend and still and not their_still then
             hand_over(foe, now)
-        elseif foe.shared and friend and not still and not their_still and now - foe.since > HOLD then
+        elseif foe.shared and friend and not still and not their_still and now - foe.since > HOLD and now - (foe.weighed or 0) > WEIGH then
+            foe.weighed = now
             local place = foe.actor:K2_GetActorLocation()
             local at = { x = place.X, y = place.Y, z = place.Z }
             local mine, theirs = far(at, me), far(at, friend)
@@ -149,7 +153,7 @@ return function(send, host, tough)
         end
     end
 
-    local function follow(foe, now)
+    local function follow(foe, now, me)
         local far_one = self.theirs[foe.key]
         if not far_one or now - far_one.heard > ALONE and now - foe.since > ALONE then return own(foe, foe.turn, now) end
         local hp = foe.actor:GetHitPoint()
@@ -177,7 +181,10 @@ return function(send, host, tough)
         -- The start of a battle wakes them up.
         if not foe.actor:IsStopAI() then foe.actor:SetStopAI(true) end
         local state = far_one.reader:now(now)
-        if state then puppet.move(foe.actor, foe.last, state, self) end
+        if state then
+            foe.away = far(state, me) > AWAY
+            puppet.move(foe.actor, foe.last, state, self)
+        end
     end
 
     -- `friend` is where the friend is, or nil if they are not here.
@@ -190,6 +197,7 @@ return function(send, host, tough)
             looked_at = now
             look(now)
         end
+        frame = frame + 1
         still = down or pawn ~= nil and loader.find("/Script/Engine.Default__GameplayStatics"):IsGamePaused(pawn)
         if friend and still ~= still_told then
             still_told = still
@@ -202,9 +210,10 @@ return function(send, host, tough)
             return
         end
         local telling = friend and now - sent_at >= SEND
-        if telling then sent_at = now end
-        local more = 0
+        if telling then sent_at, round = now, round + 1 end
+        local more, crowd = 0, 0
         for _, foe in pairs(ours) do
+            if foe.hp > 0 then crowd = crowd + 1 end
             if foe.hp > 0 and not foe.fallen and (foe.shared or not foe.owner) then more = more + (foe.owner and 1 or -1) end
         end
         for _, foe in pairs(ours) do
@@ -217,9 +226,15 @@ return function(send, host, tough)
                     -- Two of difference, or the last one would come and go for ever.
                     lead(foe, now, me, friend, more > 1)
                     if not foe.owner then more = more - 2 end
-                    if telling and foe.owner and foe.hp > 0 then tell(foe, now) end
+                    -- When there are many, half of them each time.
+                    if telling and foe.owner and foe.hp > 0 then
+                        foe.half = foe.half or math.random(0, 1)
+                        if crowd <= CROWD or (foe.half + round) % 2 == 0 then tell(foe, now) end
+                    end
                 elseif not foe.fallen then
-                    follow(foe, now)
+                    foe.half = foe.half or math.random(0, 1)
+                    -- With many, the ones that are far move in one of each two frames.
+                    if crowd <= CROWD or not foe.away or (foe.half + frame) % 2 == 0 then follow(foe, now, me) end
                 end
             end
         end

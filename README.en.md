@@ -32,7 +32,8 @@ During the game, the **Multiplayer** section of the pause menu lets you invite, 
 ## What is shared
 
 - Enemies and their health.
-- The story, its rewards, and the scenes if you are in the same area.
+- The story, its rewards, and the scenes if you are in the same area. They are skipped by vote.
+- The munny and orbs that fall, and whatever gets broken.
 - How each player looks: clothes, Keyblade, magic, transformations and attractions.
 - Munny, items and Keyblades, by trading.
 

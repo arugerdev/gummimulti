@@ -155,11 +155,18 @@ function sora.weapon_shown(weapon)
     return not mesh or not mesh:IsValid() or mesh:IsVisible()
 end
 
+local world_at, world_name, world_path
 -- The map where the character is.
 function sora.place()
     local p = find()
     local world = p and p:GetWorld()
-    return world and world:IsValid() and world:GetFullName():match("(%S+)$") or nil
+    if not world or not world:IsValid() then return nil end
+    -- Asked several times in each frame, and it only changes with the world.
+    local address, name = world:GetAddress(), world:GetFName():ToString()
+    if address ~= world_at or name ~= world_name then
+        world_at, world_name, world_path = address, name, world:GetFullName():match("(%S+)$")
+    end
+    return world_path
 end
 
 return sora

@@ -20,9 +20,14 @@ local function whole(object)
     return object:IsValid() and not object:HasAnyFlags(HALF) and not object:HasAnyInternalFlags(HALF_INSIDE)
 end
 
+-- What belongs to the program itself never goes away, so it is looked for only once.
+local fixed = {}
 local function find(path)
+    if fixed[path] then return fixed[path] end
     local found = StaticFindObject(path)
-    return found and whole(found) and found or nil
+    found = found and whole(found) and found or nil
+    if found and path:sub(1, 8) == "/Script/" then fixed[path] = found end
+    return found
 end
 loader.find, loader.whole = find, whole
 

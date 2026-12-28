@@ -32,7 +32,8 @@ Durante la partida, la sección **Multijugador** del menú de pausa sirve para i
 ## Qué se comparte
 
 - Los enemigos y su vida.
-- La historia, sus recompensas y las escenas, si estáis en la misma zona.
+- La historia, sus recompensas y las escenas, si estáis en la misma zona. Se saltan por votación.
+- Los platines y orbes que caen, y lo que se rompe.
 - El aspecto de cada uno: ropa, llave espada, magias, transformaciones y atracciones.
 - Platines, objetos y llaves espada, mediante intercambios.
 
