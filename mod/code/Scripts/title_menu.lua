@@ -179,6 +179,16 @@ local function fill_submenu()
     if title.m_TitleSecondText:IsValid() then title.m_TitleSecondText:SetMemberValue("text", text(words.play)) end
 end
 
+-- The game writes what is in "Special" as it opens the submenu, and announces the selection some
+-- frames later. This is looked at in every frame from our button, so that "Special" is never seen.
+local function keep_ours()
+    local first = sub_button(1)
+    if not first or not title.m_TitleSecondText:IsValid() then return end
+    local friend = friends[above + 1]
+    local content = friend and short(friend.name) .. words.with[standing(friend)][1] or nothing()[1]
+    if label(first) ~= content or title.m_TitleSecondText:GetMemberValue("text").ASString:ToString() ~= words.play then fill_submenu() end
+end
+
 local function submenu_help()
     local friend = friends[above + row]
     if not friend then return help(nothing()[2]) end
@@ -275,6 +285,10 @@ local function watch()
         held = now
     else
         held, open_since = true, nil
+        if last_main == MAIN + PLACE then
+            above = 0
+            guarded(keep_ours)
+        end
     end
     if session and session.changed ~= shown then
         shown = session.changed

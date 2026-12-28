@@ -1,5 +1,12 @@
 # Cambios
 
+## 1.0.1
+
+- Al entrar en «Jugar con amigos» ya no se ve por un instante el menú «Especial».
+- Se puede jugar con alguien que tenga la 1.0.0.
+
+**EN:** Entering "Play with friends" no longer shows the "Special" menu for a moment. You can play with somebody who has 1.0.0.
+
 ## 1.0.0
 
 Primera versión de GummiMulti, el mod multijugador oficial de GummiHub.
