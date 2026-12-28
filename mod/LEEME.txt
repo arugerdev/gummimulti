@@ -1,0 +1,27 @@
+GummiMulti: la campaña de Kingdom Hearts III con un amigo, cada uno en su casa.
+GummiMulti: the Kingdom Hearts III campaign with a friend, each at home.
+
+GummiHub Oficial. Hecho, revisado y patrocinado por GummiHub.
+Official GummiHub mod. Made, reviewed and sponsored by GummiHub.
+
+ES
+- Los dos necesitáis Kingdom Hearts III en Steam, GummiHub 0.1.2 o posterior,
+  la misma versión del mod y ser amigos en GummiNet.
+- Abre el juego desde GummiHub. En el menú inicial, «Jugar con amigos», elige a tu amigo.
+- Jugando, todo está en el menú de pausa, en «Multijugador»: invitar, unirse, viajar,
+  ajustes de la partida, intercambiar platines y objetos, y desconectar.
+- Con el mod activado el juego usa otras partidas, que empiezan como copia de las tuyas.
+  Están en Documentos\My Games\KINGDOM HEARTS III\GummiMulti. Las tuyas no se tocan.
+
+EN
+- You both need Kingdom Hearts III on Steam, GummiHub 0.1.2 or later,
+  the same version of the mod and to be friends on GummiNet.
+- Open the game from GummiHub. In the title menu, "Play with friends", choose your friend.
+- While playing, everything is in the pause menu, in "Multiplayer": invite, join, travel,
+  settings of the game, trade munny and items, and disconnect.
+- With the mod on, the game uses other saved games, which start as a copy of yours.
+  They are in Documents\My Games\KINGDOM HEARTS III\GummiMulti. Yours are left alone.
+
+Hecho por arugerdev. Licencia GPL-3.0: https://www.gnu.org/licenses/gpl-3.0.html
+Proyecto de aficionados, sin relación con Square Enix ni Disney.
+Made by arugerdev. GPL-3.0 licence. A fan project, not related to Square Enix or Disney.

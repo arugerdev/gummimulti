@@ -1,0 +1,85 @@
+name: Build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  # A release is never left half done.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # The GummiForge that packs the mod.
+  GUMMIHUB: v0.1.2
+
+jobs:
+  mod:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: forge
+        with:
+          path: forge
+          key: gummiforge-${{ env.GUMMIHUB }}-${{ runner.os }}
+      - name: GummiForge
+        if: steps.forge.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: cargo install gummiforge --git https://github.com/arugerdev/gummihub --tag $env:GUMMIHUB --locked --root forge
+      - name: Mod
+        shell: pwsh
+        run: ./build.ps1 -Forge ./forge/bin/gummiforge.exe
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: GummiMulti
+          path: build/GummiMulti-*.zip
+          if-no-files-found: error
+
+  # A new number in mod/gummihub.json is a new release, with its part of CHANGELOG.md as the text.
+  release:
+    needs: mod
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Is this version new?
+        id: version
+        run: |
+          version=$(jq -er .version mod/gummihub.json)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          published=$(gh api "repos/$GH_REPO/releases" --paginate --jq '.[].tag_name')
+          if grep -qxF "v$version" <<< "$published"; then
+            echo "v$version is already published"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Download the mod
+        if: steps.version.outputs.new
+        run: gh run download "$GITHUB_RUN_ID" --name GummiMulti --dir build
+      - name: Release
+        if: steps.version.outputs.new
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          awk -v v="$VERSION" '/^## /{on=($2==v);next} on' CHANGELOG.md > notes.md
+          grep -q '[^[:space:]]' notes.md || { echo "CHANGELOG.md says nothing about $VERSION"; exit 1; }
+          zip="GummiMulti-$VERSION.zip"
+          printf '\nSHA-256: `%s`\n' "$(sha256sum "build/$zip" | cut -d' ' -f1)" >> notes.md
+          gh release create "v$VERSION" "build/$zip" --target "$GITHUB_SHA" --title "GummiMulti $VERSION" --notes-file notes.md

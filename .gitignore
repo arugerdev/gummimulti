@@ -1,0 +1,11 @@
+/target
+/build
+# Nothing from the game.
+*.pak
+*.uasset
+*.uexp
+*.umap
+*.usmap
+*.log
+*.dmp
+*.dll
