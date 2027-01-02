@@ -29,6 +29,14 @@ Durante la partida, la sección **Multijugador** del menú de pausa sirve para i
 
 ![La sección Multijugador del menú de pausa](docs/media/clip-menu.webp)
 
+## Kingdom Hearts (el primero)
+
+También hay un GummiMulti para Kingdom Hearts Final Mix, de la colección HD 1.5+2.5 ReMIX de Steam. Es un mod aparte: [descargar](https://github.com/arugerdev/gummimulti/releases?q=kh1) · [cambios](kh1/CHANGELOG.md) · [instrucciones](kh1/pack/LEEME.txt).
+
+Tu amigo es otro Sora dentro de tu grupo, y compartís la historia, los enemigos, los cofres, la nave gumi y las copas del Coliseo. Se juega con amigos de Steam, desde **Partida en red** en el título o **Multijugador** en el menú.
+
+El resto de esta página trata del mod de Kingdom Hearts III.
+
 ## Qué se comparte
 
 - Los enemigos y su vida.
@@ -64,6 +72,8 @@ cargo install gummiforge --git https://github.com/arugerdev/gummihub --tag v0.1.
 ```
 
 El mod queda en `build\` y se añade en GummiHub, en **Mis mods**. El funcionamiento interno está explicado en [docs/funcionamiento.md](docs/funcionamiento.md).
+
+El de Kingdom Hearts se compila con `.\kh1\build.ps1` y solo necesita g++. Su número está en `kh1/pack/gummihub.json` y sus cambios en `kh1/CHANGELOG.md`.
 
 Para publicar una versión, cambia el número en `mod/gummihub.json`, añade su apartado en `CHANGELOG.md` y súbelo a `main`. GitHub crea la release.
 

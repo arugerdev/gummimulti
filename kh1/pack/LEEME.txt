@@ -1,0 +1,73 @@
+﻿GummiMulti para Kingdom Hearts 1.0.0
+====================================
+
+Para Kingdom Hearts HD 1.5+2.5 ReMIX de Steam. Os hace falta a los dos, con el mismo archivo.
+
+Antes de nada: haced una copia de vuestras partidas. Están en
+Documentos\My Games\KINGDOM HEARTS HD 1.5+2.5 ReMIX
+
+INSTALAR
+1. En Steam: clic derecho en el juego > Administrar > Ver archivos locales.
+2. Copiad DINPUT8.dll en esa carpeta, junto a "KINGDOM HEARTS FINAL MIX.exe".
+   Si ya hay un archivo con ese nombre, es de otro mod: no lo sustituyáis.
+
+JUGAR
+Tenéis que ser amigos en Steam. Hay dos formas de empezar:
+- Desde el título: "Partida en red" > Invitar, y el otro "Partida en red" > Unirse.
+  Después cargad cada uno vuestra partida. (En otros idiomas la fila se llama "Multiplayer".)
+- Con la partida cargada: menú del juego > Multijugador > Invitar, y el otro > Unirse.
+Al cerrar el menú aparece "Juegas con ..." y el invitado va a la sala del anfitrión.
+El anfitrión es quien invita. Donald y Goofy son los suyos.
+
+LO QUE HAY
+- Tu amigo lleva encima su nombre y su vida, y sale en el menú de pausa con el grupo:
+  modelo, nivel, vida y magia.
+- Nave gumi: si uno sube, el otro sube con él. Cuando uno despega, despegáis los dos hacia el
+  mismo mundo, cada uno con su nave, y ves la energía de la de tu amigo. Cuando uno aterriza,
+  aterrizáis los dos en el mismo puerto.
+- Multijugador > Intercambiar: dar o pedir objetos, armas, accesorios y platines.
+  Los objetos de la historia no se pueden dar.
+- Multijugador > Ajustes (los decide el anfitrión): cambiar equipo, nombre y vida, vida de
+  los enemigos, daño de los enemigos e intercambios.
+- Ajustes > Entrada (si juegas solo): si entra solo quien invitas, o cualquier amigo de Steam
+  que tenga el mod.
+- Multijugador > Desconectar: seguir cada uno por su cuenta.
+
+CÓMO SE REPARTE
+- Cofres: si uno abre uno, se abre para los dos y cada uno recibe lo que hay dentro.
+- Lo que uno rompe o empuja, lo rompe o empuja para los dos. Lo que sueltan los enemigos es
+  uno solo: se lo queda quien lo recoge.
+- Los objetos de la historia (comida de la isla, diapositivas de la selva...) cuentan para los dos.
+- El grupo es el del anfitrión. Si el invitado elige otro orden, dura hasta la siguiente sala.
+- Preguntas y nombres: decide el primero que responde. En las tiendas compra cada uno por su
+  cuenta y con sus platines.
+- Si caes en un combate, "Continuar" te devuelve con tu amigo, que sigue peleando, sin
+  repetir la escena de entrada. En algunas peleas de la historia (Armadura, Clayton,
+  el juicio y el jefe de Maravillas, el tigre del desierto...) no se puede entrar a mitad: si
+  quedan enemigos, volvéis los dos al punto anterior y la repetís juntos.
+- Si tu amigo gana mientras estás en el suelo, esperas a que acabe su escena y te unes a él con
+  la historia ya al día. Lo que el jefe le da a él en esa escena, a ti no te llega.
+- En los combates que se pueden perder sin que acabe la partida (el primero contra Leon, el
+  torneo y las copas del Coliseo), si cae uno perdéis los dos.
+- Las escenas se omiten solo si queréis los dos.
+- En el Bosque de los 100 Acres, si uno cae en un minijuego el otro puede seguir, y si lo
+  termina cuenta para los dos.
+
+TENED EN CUENTA
+- Los dos necesitáis la misma versión del mod.
+- En combate el juego no abre el menú: esperad a que termine.
+- Los dos Sora chocan: dejaos algo de sitio en el punto de guardado.
+- "Salir al título" del punto de guardado puede cerrar el juego, también sin el mod: guardad antes.
+- Si estás en Bloques Gumi cuando tu amigo aterriza, irás con él al salir de ahí.
+- Puedes acabar en un mundo que aún no has abierto en tu partida.
+- Si invitas a alguien que no está jugando, le llega por Steam. Es mejor que abra antes el
+  juego.
+
+SI ALGO FALLA
+El mod apunta lo que pasa (salas, enemigos, conexión y errores; sin nombres ni cuentas) en
+%LOCALAPPDATA%\GummiMulti
+Pega esa línea en la barra del Explorador de Windows y guarda kh1.txt y kh1-anterior.txt antes
+de volver a abrir el juego. No se envían a ningún sitio. Hacen falta los de los dos.
+
+QUITAR
+Borrad DINPUT8.dll de esa carpeta.

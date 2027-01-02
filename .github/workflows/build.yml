@@ -43,6 +43,63 @@ jobs:
           path: build/GummiMulti-*.zip
           if-no-files-found: error
 
+  kh1:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Mod
+        shell: pwsh
+        run: ./kh1/build.ps1
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: GummiMulti-KH1
+          path: build/GummiMulti-KH1-*.zip
+          if-no-files-found: error
+
+  # The same with the one for Kingdom Hearts, which has its own numbers. "Latest" is always the one of Kingdom Hearts III.
+  release-kh1:
+    needs: kh1
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Is this version new?
+        id: version
+        run: |
+          version=$(jq -er .version kh1/pack/gummihub.json)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          published=$(gh api "repos/$GH_REPO/releases" --paginate --jq '.[].tag_name')
+          if grep -qxF "kh1-v$version" <<< "$published"; then
+            echo "kh1-v$version is already published"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Download the mod
+        if: steps.version.outputs.new
+        run: gh run download "$GITHUB_RUN_ID" --name GummiMulti-KH1 --dir build
+      - name: Release
+        if: steps.version.outputs.new
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          awk -v v="$VERSION" '/^## /{on=($2==v);next} on' kh1/CHANGELOG.md > notes.md
+          grep -q '[^[:space:]]' notes.md || { echo "kh1/CHANGELOG.md says nothing about $VERSION"; exit 1; }
+          zip="GummiMulti-KH1-$VERSION.zip"
+          printf '\nSHA-256: `%s`\n' "$(sha256sum "build/$zip" | cut -d' ' -f1)" >> notes.md
+          gh release create "kh1-v$VERSION" "build/$zip" --target "$GITHUB_SHA" --title "GummiMulti KH1 $VERSION" --notes-file notes.md --latest=false
+
   # A new number in mod/gummihub.json is a new release, with its part of CHANGELOG.md as the text.
   release:
     needs: mod
